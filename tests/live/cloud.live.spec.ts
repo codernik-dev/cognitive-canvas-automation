@@ -7,7 +7,7 @@
  * Each test cleans up the cloud records it created, by its unique run tag,
  * whether it passed or not. It never touches the account's other backups.
  */
-import { test, expect, LIVE_API } from '../../fixtures/live.js'
+import { test, expect, LIVE_API, backupNote } from '../../fixtures/live.js'
 import { readStore, expectStoreCount } from '../../helpers/idb.js'
 import { snapshotDb, ofProject, expectSameLibrary, RESTORED_STORES } from '../../helpers/backupState.js'
 import { projectWithPdf, answerNextDialog, RESTORE_CONFIRM } from '../../workflows/backup.js'
@@ -91,7 +91,7 @@ test.describe('Live: MuulOrigin account and Muul Cloud', { tag: ['@live', '@back
     await dc.close.click()
 
     await openCloud(app, 'Backup')
-    await dc.description.fill(`Live round trip ${run.tag}`)
+    await dc.description.fill(backupNote('cloud round trip', run.tag))
     const uploaded = page.waitForResponse((r) => r.url().startsWith(`${LIVE_API}/api/backups`) && r.request().method() === 'POST' && !r.url().includes('/usage'), { timeout: 120_000 })
     await dc.createBackup.click()
     expect((await uploaded).status()).toBeLessThan(300)
@@ -140,7 +140,7 @@ test.describe('Live: MuulOrigin account and Muul Cloud', { tag: ['@live', '@back
     // The account surely has a backup: this test's own (removed at teardown by its run tag).
     await projectWithPdf(app, page, projectNameFor('Flash', run.tag))
     await openCloud(app, 'Backup')
-    await dc.description.fill(`Loading check ${run.tag}`)
+    await dc.description.fill(backupNote('cloud loading check', run.tag))
     await dc.createBackup.click()
     await app.toasts.expectShown('Backed up to Cloud', 120_000)
     await expect(dc.dialog).toBeHidden()

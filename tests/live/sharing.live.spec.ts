@@ -10,7 +10,7 @@
  * (helpers/shareFidelity.ts).
  *
  * Opt-in: `npm run live` with CC_LIVE_EMAIL / CC_LIVE_PASSWORD (the teacher)
- * and CC_LIVE_STUDENTS / CC_LIVE_STUDENT_PASSWORD (the students) set.
+ * and CC_LIVE_STUDENTS / CC_LIVE_STUDENT_PASSWORDS (the students) set.
  * Everything a test creates carries its run tag and is removed afterwards.
  */
 import { test, expect, bootLive } from '../../fixtures/liveSharing.js'

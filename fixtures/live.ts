@@ -9,7 +9,8 @@
  *     inside the test browser only (a route; nothing outside the test changes),
  *     and the app then signs in and calls the API exactly as in production.
  *   - Sign-in happens in its own process (helpers/live/signin.mjs) so the
- *     password never enters a trace or the report. Each test gets a fresh session.
+ *     password and the Security Check test key (MO_CAPTCHA_TEST_KEY) never
+ *     enter a trace or the report. Each test gets a fresh session.
  *
  * Safety:
  *   - Only MuulOrigin's own hosts are reachable; every other request is aborted.
@@ -34,6 +35,11 @@ import { CognitiveCanvas } from '../pages/CognitiveCanvas.js'
 
 export const LIVE_ORIGIN = 'https://cognitivecanvas.muulorigin.com'
 export const LIVE_API = 'https://api.muulorigin.com'
+/**
+ * The note every backup a live test makes starts with (cloud, GitHub or folder), so it is easy to tell
+ * apart there. The run tag follows it: the test finds its own backup, and teardown removes it, by that tag.
+ */
+export const backupNote = (what: string, tag: string) => `Automation backup: ${what} ${tag}`
 const DIST = DIST_DIR
 const SIGNIN = path.resolve(import.meta.dirname, '..', 'helpers', 'live', 'signin.mjs')
 const isMuul = (u: URL) => u.hostname === 'muulorigin.com' || u.hostname.endsWith('.muulorigin.com')
@@ -57,9 +63,10 @@ export async function newLiveSession(account?: { email: string; password: string
   const file = path.join(dir, 'session.json')
   const env = account ? { ...process.env, CC_LIVE_EMAIL: account.email, CC_LIVE_PASSWORD: account.password } : { ...process.env }
   // A sign-in now and then does not complete (the sharing tests sign in several accounts per test): try again after a pause.
+  // signin.mjs itself keeps sign-ins 15 s apart and waits a minute after a 429 (helpers/live/signinGuard.mjs), so it may take minutes.
   for (let attempt = 1; ; attempt++) {
     try {
-      await promisify(execFile)(process.execPath, [SIGNIN, file], { env, timeout: 120_000 })
+      await promisify(execFile)(process.execPath, [SIGNIN, file], { env, timeout: 360_000 })
       break
     } catch (e) {
       if (attempt === 3) throw e

@@ -81,7 +81,7 @@ def i_in(ids, n):
     return n in ids
 
 
-defects = sorted(DEFECTS.values(), key=lambda d: (PRI_ORDER[d['pri']], d['module'], d['id']))
+defects = sorted((d for d in DEFECTS.values() if d.get('kind') != 'fixed'), key=lambda d: (PRI_ORDER[d['pri']], d['module'], d['id']))
 L = [
     '# Bugs to raise',
     '',

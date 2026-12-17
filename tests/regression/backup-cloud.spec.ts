@@ -346,6 +346,46 @@ test.describe('Cloud restore list', { tag: ['@regression', '@backup', '@cloud', 
     await expect(dc.errorBox).toHaveText('Failed to load backups')
   })
 
+  test('REG-960 a cloud list that could not be read says so instead of "No backups found", and Try again lists the backups', { tag: '@P2' }, async ({ signedIn: app, cloud }) => {
+    const dc = app.dataCenter
+    cloud.seed({ bytes: Buffer.alloc(8), description: 'Kept safe' })
+    cloud.failNext('GET', '/api/backups', { status: 500, json: {} })
+    await openCloudRestore(app)
+    await expect(dc.dialog.getByText('The backup list could not be read — see below.')).toBeVisible()
+    await expect(dc.errorBox).toHaveText(UNAVAILABLE)
+    await expect(dc.dialog.getByText('No backups found in Muul Cloud.')).toHaveCount(0)
+    await expect(dc.restoreNow).toBeDisabled()
+
+    await dc.dialog.getByRole('button', { name: 'Try again', exact: true }).click()
+    await expect(dc.cloudRows).toHaveCount(1)
+    await expect(dc.cloudRow('Kept safe').locator('input')).toBeChecked()
+    await expect(dc.errorBox).toHaveCount(0)
+    await expect(dc.restoreNow).toBeEnabled()
+  })
+
+  test('REG-961 a sign-in completing in another tab while the cloud list is open reads the list again and keeps the backup already picked', { tag: '@P3' }, async ({ signedIn: app, page, cloud, muul }) => {
+    const dc = app.dataCenter
+    for (const d of ['Monday', 'Tuesday']) cloud.seed({ bytes: Buffer.alloc(8), description: d })
+    await openCloudRestore(app)
+    await expect(dc.cloudRows).toHaveCount(2)
+    await dc.cloudRow('Tuesday').click()
+    await expect(dc.cloudRow('Tuesday').locator('input')).toBeChecked()
+    const reads = muul.callsTo('GET', '/api/backups').length
+    cloud.seed({ bytes: Buffer.alloc(8), description: 'Wednesday' })
+
+    // Another tab renews the session (a new mo_token, same account): this tab refreshes the profile on the storage event (App.tsx), and the list follows.
+    const other = await page.context().newPage()
+    await other.goto('/manifest.json')
+    await other.evaluate(() => {
+      const [header, payload] = localStorage.getItem('mo_token')!.split('.')
+      localStorage.setItem('mo_token', `${header}.${payload}.renewed`)
+    })
+    await expect(dc.cloudRows).toHaveCount(3)
+    expect(muul.callsTo('GET', '/api/backups').length).toBeGreaterThan(reads)
+    await expect(dc.cloudRow('Tuesday').locator('input')).toBeChecked()
+    await other.close()
+  })
+
   test('REG-451 a long history is read page by page with the cursor, so older backups are listed too', { tag: '@P3' }, async ({ signedIn: app, cloud, muul }) => {
     cloud.state.pageSize = 2
     for (const d of ['Page one A', 'Page one B', 'Page two A']) cloud.seed({ bytes: Buffer.alloc(8), description: d })

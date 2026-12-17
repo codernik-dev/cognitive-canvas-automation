@@ -37,7 +37,7 @@ write('cases.csv', ['id', 'suite', 'subsuite', 'module', 'title', 'priority', 's
 
 defects = sheet('Defects Found', header_row=4)
 write('defects.csv', ['id', 'priority', 'area', 'title', 'kind', 'tests'], [
-    {'id': d['Defect ID'], 'priority': d['Suggested Priority'], 'area': d['Area'], 'title': d['What Is Wrong'], 'kind': d['Kind'], 'tests': d['Test Case(s)']} for d in defects])
+    {'id': d['Defect ID'], 'priority': d['Suggested Priority'], 'area': d['Area'], 'title': d['What Is Wrong'], 'kind': d['Kind'], 'tests': d['Test Case(s)']} for d in defects if d['Kind'] != 'Fixed'])
 
 # The full run (the first results file in run_config.json), by device project.
 RUN = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'run_config.json'), encoding='utf-8'))

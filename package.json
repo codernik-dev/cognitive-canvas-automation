@@ -14,6 +14,8 @@
     "a11y": "playwright test -c playwright.config.ts --project=chromium --grep @a11y",
     "cross-browser": "playwright test -c playwright.config.ts --project=firefox --project=webkit",
     "live": "playwright test -c playwright.config.ts --project=live --workers=1",
+    "bench:live": "playwright test -c playwright.config.ts --project=bench --workers=1",
+    "live:students": "node scripts/create-live-students.mjs",
     "all": "playwright test -c playwright.config.ts",
     "ui": "playwright test -c playwright.config.ts --ui",
     "report": "playwright show-report reports/html",

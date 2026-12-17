@@ -10,7 +10,7 @@
  */
 import { test, expect, STUDENT, STUDENT_2 } from '../../fixtures/sharing.js'
 import { knownDefect } from '../../helpers/defects.js'
-import { MUUL_API } from '../../helpers/mocks/muulAccount.js'
+import { MUUL_API, TEST_IDENTITY } from '../../helpers/mocks/muulAccount.js'
 import { FIND_PDF, SECOND_PDF } from '../../data/files.js'
 import { SharingScreen, ShareComposerDialog, NewGroupDialog, LiveHeader } from '../../pages/SharingScreen.js'
 import { documentDigests, localJson, projectRows, projectWithDocs, readSnapshot } from '../../helpers/sharingFlows.js'
@@ -227,6 +227,35 @@ test.describe('Share dialog', { tag: ['@regression', '@sharing', '@api'] }, () =
     await expect.poll(() => sharing.callsTo('GET', '/api/iam/users/search').map((x) => x.status)).toContain(429)
     await expect(c.dialog.getByText('Searching too fast — try again in 12 seconds.')).toBeVisible()
     await expect(c.dialog.getByText(`No one found for “${STUDENT.email}”.`)).toBeHidden()
+  })
+
+  test('REG-962 searching again for someone already added says they are already added, not that nobody was found', { tag: '@P3' }, async ({ signedIn: app, page, sharing }) => {
+    await projectWithDocs(app, 'One Doc', [FIND_PDF.payload()])
+    const screen = new SharingScreen(page)
+    await screen.open()
+    await screen.share.click()
+    const c = new ShareComposerDialog(page)
+    await c.findPerson(STUDENT.email, 'Sam Student')
+    await c.to.press('Enter')
+    await expect(c.removeChip('Sam Student')).toBeVisible()
+
+    const searches = sharing.callsTo('GET', '/api/iam/users/search').length
+    await c.to.fill(STUDENT.email)
+    await expect.poll(() => sharing.callsTo('GET', '/api/iam/users/search').length).toBeGreaterThan(searches)
+    await expect(c.dialog.getByText('Already added: Sam Student.', { exact: true })).toBeVisible()
+    await expect(c.dialog.getByText(/^No one found/)).toHaveCount(0)
+  })
+
+  test('REG-963 searching for your own email says you cannot share with yourself, not that nobody was found', { tag: '@P3' }, async ({ signedIn: app, page, sharing }) => {
+    await projectWithDocs(app, 'One Doc', [FIND_PDF.payload()])
+    const screen = new SharingScreen(page)
+    await screen.open()
+    await screen.share.click()
+    const c = new ShareComposerDialog(page)
+    await c.to.fill(TEST_IDENTITY.email)
+    await expect.poll(() => sharing.callsTo('GET', '/api/iam/users/search').length).toBeGreaterThan(0)
+    await expect(c.dialog.getByText('That’s you. You can’t share with yourself.', { exact: true })).toBeVisible()
+    await expect(c.dialog.getByText(/^No one found/)).toHaveCount(0)
   })
 
   test('REG-521 a copy sent to a class reaches every member as a share from the teacher', { tag: '@P1' }, async ({ signedIn: app, page, sharing }) => {

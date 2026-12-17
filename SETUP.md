@@ -130,16 +130,28 @@ A small opt-in set (`tests/live/`) checks the app against the **real** MuulOrigi
 ```powershell
 # PowerShell
 $env:CC_LIVE_EMAIL = "<qa account email>"; $env:CC_LIVE_PASSWORD = "<qa account password>"
+$env:MO_CAPTCHA_TEST_KEY = "<the testers' Security Check key>"
 npm run live
 ```
 
-The sharing tests also need student accounts: real accounts on the Free plan that receive what the QA account (the teacher, on a paid plan) shares. Give two, with one password for both, the same way:
+The MuulOrigin sign-in page has a "Security Check" picture code. MuulOrigin gives testers a test key that the box accepts instead; ask your lead for it and keep it private, like a password. The tests type it into the box on every sign-in, make the box unreadable first so no screenshot shows it, and never write it to a file, log or report. MuulOrigin allows about 5 sign-ins a minute from one computer, so the tests leave 15 s between sign-ins and wait a minute if the site says "too many".
+
+The sharing tests also need student accounts: real accounts on the Free plan that receive what the QA account (the teacher, on a paid plan) shares. Give at least two the same way, with their passwords in the same order:
 
 ```powershell
-$env:CC_LIVE_STUDENTS = "<student 1 email>,<student 2 email>"; $env:CC_LIVE_STUDENT_PASSWORD = "<their password>"
+$env:CC_LIVE_STUDENTS = "<student 1 email>,<student 2 email>"; $env:CC_LIVE_STUDENT_PASSWORDS = "<student 1 password>,<student 2 password>"
 ```
 
+If every student has the same password, set `CC_LIVE_STUDENT_PASSWORD = "<their password>"` instead.
+
 Use students whose inbox is empty: a fresh test browser imports everything already shared with them.
+
+To make more students, ask your lead first, because the accounts are real and can't be deleted. With the variables above set, the teacher account creates them, all with `CC_LIVE_STUDENT_PASSWORD`:
+
+```powershell
+npm run live:students -- "you+ccstudent{n}@gmail.com" 3          # shows the emails it would create
+npm run live:students -- "you+ccstudent{n}@gmail.com" 3 --yes    # creates them, checks each can sign in, prints the new CC_LIVE_STUDENTS line
+```
 
 What the live tests do:
 - sign in for real;
@@ -153,7 +165,7 @@ No password appears in a report or a trace.
 
 For the MoBrowser tests (Windows, MoBrowser installed), set up once:
 1. Run `npm run mobrowser:setup`.
-2. In MoBrowser's credential manager, add the test GitHub repository (`codernik-dev/cc-test-`, with a token that can push to it) and the folder the setup command printed.
+2. In MoBrowser's credential manager, add the test GitHub repository (`ShivangiYadav2005/backup`, branch `main`, with a token that can push to it) and the folder the setup command printed (`Downloads\automation-backup`). Every backup the tests make there is described "Automation backup: …" with the run's tag.
 3. Close MoBrowser.
 
 Always close your own MoBrowser before `npm run live`.
@@ -170,6 +182,8 @@ Always close your own MoBrowser before `npm run live`.
 | Every test times out at the start | Port 4173 is busy: close the other program, or set `CC_PORT=4180` |
 | Many unrelated timeouts, PDFs stuck on "Loading PDF…" | The machine is overloaded: close other heavy programs and test runs |
 | Live tests are all "skipped" | `CC_LIVE_EMAIL` / `CC_LIVE_PASSWORD` are not set in this terminal |
+| Live tests fail with "asks for the Security Check code" | `MO_CAPTCHA_TEST_KEY` is not set in this terminal |
+| Live sign-in "did not complete" with the key set | Open `https://www.muulorigin.com/assets/runtime-config.json`: no `captchaTestKeyHash` line means the test key is switched off on the site; otherwise check the whole key was pasted, or ask whether it was changed |
 | A run stopped halfway | The PC went to sleep: keep it plugged in and awake |
 
 More detail: `docs/07-EXECUTION-GUIDE.md`.

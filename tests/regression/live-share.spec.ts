@@ -485,7 +485,8 @@ test.describe('Live sharing', { tag: ['@regression', '@sharing', '@api'] }, () =
     await expect(overlay).toHaveText(`${second}Receiving audio…`)
     await expect(studentCard(firstCard.id).getByRole('status')).toHaveCount(0) // a recording already here does not claim to be arriving
     await expect(student.page.getByText('Receiving audio…', { exact: true })).toHaveCount(1)
-    await expect(progressBar(student.page, firstCard.id)).toHaveAttribute('aria-label', 'Receiving')
+    // Nor a transfer bar: the update is one download for the whole project, but only the card still waiting for its bytes shows it.
+    await expect(progressBar(student.page, firstCard.id)).toHaveCount(0)
     await expect(progressBar(student.page, secondId)).toHaveAttribute('aria-label', 'Receiving')
 
     // It lands: the card plays, with nothing left saying it is missing or arriving, and the student holds the same recordings as the teacher.
@@ -501,7 +502,6 @@ test.describe('Live sharing', { tag: ['@regression', '@sharing', '@api'] }, () =
   })
 
   test('REG-942 while recordings go one per push, the teacher\'s cards say which one is uploading and which is waiting its turn', { tag: '@P3' }, async ({ pdfOpen: app, page, sharing, secondUser }) => {
-    knownDefect('DEF-514')
     test.setTimeout(180_000)
     const { cards, firstRecordingPush, secondRecordingPush } = await twoRecordingsQueued(app, sharing, secondUser)
     const stateOf = async (id: string) => {

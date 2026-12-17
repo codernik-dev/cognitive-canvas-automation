@@ -74,7 +74,8 @@ for f in RUN['files']:
         visit(s)
 
 PRI_ORDER = {'P1': 0, 'P2': 1, 'P3': 2}
-defects = sorted(DEFECTS.values(), key=lambda d: (PRI_ORDER[d['pri']], d.get('module', ''), d['id']))
+fixed = sorted((d for d in DEFECTS.values() if d.get('kind') == 'fixed'), key=lambda d: d['id'])
+defects = sorted((d for d in DEFECTS.values() if d.get('kind') != 'fixed'), key=lambda d: (PRI_ORDER[d['pri']], d.get('module', ''), d['id']))
 counts = defaultdict(int)
 for d in defects:
     counts[d['pri']] += 1
@@ -121,6 +122,13 @@ for d in defects:
         L.append(f"- **For developers:** {d['dev']}")
     for e in d.get('extra', []):
         L.append(f'- {e}')
+    L.append('')
+if fixed:
+    L += ['## Fixed defects', '', 'Found by the suite earlier and fixed in the app since. Their tests are normal tests again.', '',
+          '| ID | Priority | Area | What was wrong | Fixed in | Test |', '|---|---|---|---|---|---|']
+    for d in fixed:
+        res = sorted({x for t in d['tests'].split(', ') for x in RESULT.get(t, {'not run'})})
+        L.append(f"| {d['id']} | {d['pri']} | {d.get('module', '')} | {d['title']} | `{d['fixed_in']}` | {d['tests']} ({', '.join(res)} in {RUN['name']}) |")
     L.append('')
 
 L += [(HERE / 'defects_doc_tail.md').read_text(encoding='utf-8').rstrip(), '']

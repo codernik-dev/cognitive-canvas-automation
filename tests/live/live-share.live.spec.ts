@@ -9,7 +9,7 @@
  * teacher's, field by field, binaries by SHA-256 (helpers/shareFidelity.ts).
  *
  * Opt-in: `npm run live` with CC_LIVE_EMAIL / CC_LIVE_PASSWORD (the teacher)
- * and CC_LIVE_STUDENTS / CC_LIVE_STUDENT_PASSWORD (the students) set. Every
+ * and CC_LIVE_STUDENTS / CC_LIVE_STUDENT_PASSWORDS (the students) set. Every
  * live share, class and received note a test creates is removed afterwards.
  */
 import type { Page } from '@playwright/test'

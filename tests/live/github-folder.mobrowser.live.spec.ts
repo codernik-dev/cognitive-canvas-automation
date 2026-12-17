@@ -3,7 +3,8 @@
  * MoBrowser's own host bridge (fixtures/mobrowser.ts explains the set-up and
  * what keeps it safe). Opt-in: `npm run live`, with the QA account in the
  * environment and the MoBrowser TEST profile prepared once with
- * `npm run mobrowser:setup` (repository codernik-dev/cc-test- and the QA backup folder).
+ * `npm run mobrowser:setup` (repository ShivangiYadav2005/backup and the folder Downloads\automation-backup).
+ * Every backup they make is described "Automation backup: ..." with the run tag.
  *
  * REG-903/904 need no connection and always run. REG-905/906 need the
  * connection and are skipped, saying exactly what is missing, until it exists.
@@ -13,6 +14,7 @@ import path from 'node:path'
 import { test, expect, MO_TEST_FOLDER, MO_TEST_REPO, type MoApp, type VaultEntry } from '../../fixtures/mobrowser.js'
 import { find } from '../../helpers/mobrowser/bidi.js'
 import { RESTORE_CONFIRM } from '../../workflows/backup.js'
+import { backupNote } from '../../fixtures/live.js'
 import { FIND_PDF } from '../../data/files.js'
 
 const tagOf = () => `e2e${Date.now().toString(36)}`
@@ -128,6 +130,7 @@ test.describe('Live: MoBrowser host, GitHub and folder', { tag: ['@live', '@back
     test.skip(!repo, `Connect the GitHub repository "${MO_TEST_REPO}" in the MoBrowser test profile once: npm run mobrowser:setup`)
     const tag = tagOf()
     const name = `Git ${tag}`
+    const note = backupNote('GitHub round trip', tag)
     const pdf = testInfo.outputPath(FIND_PDF.payload().name)
     writeFileSync(pdf, FIND_PDF.payload().buffer)
     const before = await test.step('a project with the 4-page PDF', () => projectWithPdf(moApp, name, pdf))
@@ -141,7 +144,7 @@ test.describe('Live: MoBrowser host, GitHub and folder', { tag: ['@live', '@back
       await openPicker(moApp, 'Which repository')
       await moApp.mo.click(byRepo, full, `repository "${full}"`)
       await moApp.mo.click(find.placeholder, 'Backup note / description (optional)', 'the backup note')
-      await moApp.mo.type(`QA ${tag}`)
+      await moApp.mo.type(note)
       await moApp.mo.click(find.button, 'Back up now', 'Back up now')
       // The app names the repository as the vault entry's name, else owner/repo (vaultDestinations.ts).
       const shown = firstName(repo!.name, repo!.label, full)
@@ -158,7 +161,7 @@ test.describe('Live: MoBrowser host, GitHub and folder', { tag: ['@live', '@back
       await moApp.openDataCenter('Restore', 'GitHub')
       await moApp.mo.click(byRepo, full, `repository "${full}" in the restore list`)
       const { opened } = await moApp.mo.acceptNextDialog(true)
-      await moApp.mo.click(`(t) => [...document.querySelectorAll('button')].find((b) => /^Restore backup from /.test(b.getAttribute('aria-label') || '') && (b.getAttribute('aria-label') || '').includes(t))`, `QA ${tag}`, 'this run\'s backup in the list')
+      await moApp.mo.click(`(t) => [...document.querySelectorAll('button')].find((b) => /^Restore backup from /.test(b.getAttribute('aria-label') || '') && (b.getAttribute('aria-label') || '').includes(t))`, note,'this run\'s backup in the list')
       expect(await within(opened, 60_000, 'restore confirmation')).toEqual({ type: 'confirm', message: RESTORE_CONFIRM })
       await expectRestored(moApp, before)
     })
@@ -177,6 +180,7 @@ test.describe('Live: MoBrowser host, GitHub and folder', { tag: ['@live', '@back
     try {
       const tag = tagOf()
       const name = `Folder ${tag}`
+      const note = backupNote('folder round trip', tag)
       const pdf = testInfo.outputPath(FIND_PDF.payload().name)
       writeFileSync(pdf, FIND_PDF.payload().buffer)
       const before = await projectWithPdf(moApp, name, pdf)
@@ -188,7 +192,7 @@ test.describe('Live: MoBrowser host, GitHub and folder', { tag: ['@live', '@back
       await openPicker(moApp, 'Where to save')
       await moApp.mo.click(byPath, folder!.path, `folder "${folder!.path}"`)
       await moApp.mo.click(find.placeholder, 'Backup note / description (optional)', 'the backup note')
-      await moApp.mo.type(`QA ${tag}`)
+      await moApp.mo.type(note)
       await moApp.mo.click(find.button, 'Back up now', 'Back up now')
       await moApp.mo.waitFor(`() => /Backed up to "|Backup saved: /.test(document.body.innerText)`, undefined, 120_000, 'the folder backup to finish')
       // A real file landed in the folder.
@@ -201,7 +205,7 @@ test.describe('Live: MoBrowser host, GitHub and folder', { tag: ['@live', '@back
       await moApp.openDataCenter('Restore', 'Local')
       await moApp.mo.click(byPath, folder!.path, `folder "${folder!.path}" in the restore list`)
       const { opened } = await moApp.mo.acceptNextDialog(true)
-      await moApp.mo.click(`(t) => [...document.querySelectorAll('button')].find((b) => /^Restore backup from /.test(b.getAttribute('aria-label') || '') && (b.getAttribute('aria-label') || '').includes(t))`, `QA ${tag}`, 'this run\'s backup in the list')
+      await moApp.mo.click(`(t) => [...document.querySelectorAll('button')].find((b) => /^Restore backup from /.test(b.getAttribute('aria-label') || '') && (b.getAttribute('aria-label') || '').includes(t))`, note,'this run\'s backup in the list')
       expect(await within(opened, 60_000, 'restore confirmation')).toEqual({ type: 'confirm', message: RESTORE_CONFIRM })
       await expectRestored(moApp, before)
     } finally {

@@ -544,7 +544,8 @@ kd['A1'] = 'App defects found by the automation (most severe first)'
 kd['A1'].font = f_title
 kd['A2'] = ('Each defect is written so it can be raised as it stands: steps, what should happen, what happens. Priorities are suggestions. "Expected fail" defects have an '
             'automated test that checks the correct behaviour and is marked as expected to fail: when the fix lands the test passes unexpectedly and the run flags it, so the marker '
-            'can be removed. "Intermittent" defects were seen but cannot be reproduced on demand, so no test is marked for them. None has been filed as a GitHub issue; raising them is '
+            'can be removed. "Intermittent" defects were seen but cannot be reproduced on demand, so no test is marked for them. "Fixed" defects '
+            'are listed last, with the app commit that fixed them; their tests are normal tests again. None has been filed as a GitHub issue; raising them is '
             "the QA owner's call.")
 kd['A2'].font = f_note
 kd.merge_cells('A2:J2')
@@ -554,10 +555,13 @@ WIDTHS.update({'Defect ID': 10, 'Suggested Priority': 10, 'Area': 16, 'What Is W
                'Test Case(s)': 16, 'Kind': 13, 'Result In Final Run': 22})
 by_id_row = {r['Test Case ID']: r for r in rows}
 kd_rows = []
-for d in sorted(DEFECTS.values(), key=lambda d: (PRI_RANK[d['pri']], d.get('kind') == 'intermittent', d['id'])):
+for d in sorted(DEFECTS.values(), key=lambda d: (d.get('kind') == 'fixed', PRI_RANK[d['pri']], d.get('kind') == 'intermittent', d['id'])):
     tests = TESTS_OF.get(d['id'], [])
-    kind = 'Intermittent' if d.get('kind') == 'intermittent' else 'Expected fail'
-    if kind == 'Expected fail':
+    kind = {'intermittent': 'Intermittent', 'fixed': 'Fixed'}.get(d.get('kind'), 'Expected fail')
+    if kind == 'Fixed':
+        tests = d['tests'].split(', ')
+        res_txt = f"Fixed in {d['fixed_in']}: " + ', '.join(sorted({by_id_row[t][FR] for t in tests if t in by_id_row}))
+    elif kind == 'Expected fail':
         assert tests, f"{d['id']} has no test calling knownDefect()"
         res = sorted({by_id_row[t][FR] for t in tests if t in by_id_row})
         res_txt = ', '.join(res)

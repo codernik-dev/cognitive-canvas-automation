@@ -1,19 +1,20 @@
 # 09 — Final QA Report
 
-**App under test:** Cognitive Canvas, commit `c54e7e2` (branch `AbhishekBugs`), production build served from `dist/` (stamped `c54e7e2-dirty`; the "-dirty" is line endings only, OBS-004). No application file was changed by this work.
+**App under test:** Cognitive Canvas, commit `032953b` (branch `AbhishekNewFeatures`, built in a separate worktree), production build served from `dist/` (stamped `032953b-dirty`; the "-dirty" is line endings only, OBS-004). Runs 1 to 13 tested `c54e7e2` (branch `AbhishekBugs`). No application file was changed by this work.
 **Environment:** Windows 11 laptop, Node 24.13, Playwright 1.64.1 (Chromium 1248, Firefox 1555, WebKit 2370), 8 logical CPUs, MoBrowser (Firefox 152 based) for the live MoBrowser tests. The machine was shared with other work, including another project's Playwright suites: the CPU was at 100 % for most of Runs 9 and 10.
-**Dates:** 2026-10-29 to 2026-11-09. The latest round (Runs 11 to 13) ran on 2026-11-02, 11-04 and 11-09.
+**Dates:** 2026-10-29 to 2026-12-14. The latest runs (Runs 14 and 15) ran on 2026-12-14; the round before them (Runs 11 to 13) on 2026-11-02, 11-04 and 11-09. Run 15 ran on a busy machine: with no test running the CPU sat at 50-80 % (SQL Server, Chrome, VS Code, DBeaver) and Windows was compressing memory (7 GB RAM).
 
 Every number below comes from a recorded run (`results.json` under `reports/<run>/`). Nothing is estimated. The workbook `Cognitive-Canvas-Test-Suites.xlsx` holds the same data case by case.
 
 ## 1. Headline
 
-- **916 test cases in 35 modules, 909 automated (99.2 %).** Every user-facing feature found in the source has at least one case. The 7 not automated need a real iPad, Apple Pencil, Android build, operating-system prompt or screen reader (6, manual), or a gesture event Playwright's WebKit on Windows cannot create (1, blocked).
+- **920 test cases in 35 modules, 913 automated (99.2 %).** Every user-facing feature found in the source has at least one case. The 7 not automated need a real iPad, Apple Pencil, Android build, operating-system prompt or screen reader (6, manual), or a gesture event Playwright's WebKit on Windows cannot create (1, blocked).
 - **The whole app was checked again on 2026-11-09 for screens no test reached.** Every one a user can reach is now tested: the crash screen (REG-943, REG-944) and the "Receiving audio…" state of a recording in a live share (REG-941, REG-942). A class shared live straight after it is made (REG-945) and the speed of the server's list of live shares (REG-946) were added after the live run found them. Code that no screen can reach is listed by name in 08.
-- **Final full run (Run 13, 2026-11-09): 857 tests on desktop Chrome, phone, tablet, iPad (WebKit) and an offline profile, in 37 minutes: 752 passed, 104 known defects reproduced, 0 failed, 0 flaky, 1 parked (REG-886).** The first full run that day (856 tests, before REG-945) also had no unexpected failure, and so did Run 12 on 2026-11-04. No retries are allowed, so nothing passed by being tried again.
-- **Live suite against the real servers: 32 cases, every one run on 2026-11-09.** Real sign-in, Muul Cloud backup, restore and sync, the real MoBrowser host with a real GitHub backup into `codernik-dev/cc-test-` and a folder backup, and copies and live shares between the QA teacher and two real student accounts, compared field by field. Latest results: 27 passed, 5 known defects reproduced. Run 13 live had 6 failures, each traced (§3): 2 were the new app defect DEF-515, 3 were tests waiting less than the server now takes (new server defect DEF-516), and 1 was PIN input lost in MoBrowser. All passed after the fixes.
-- **Performance: 8 / 8 within budget** (alone, one worker, quiet machine). **Cross-browser smoke: 16 / 16** on Firefox and WebKit.
-- **86 application defects found and written up** in plain language with steps (08, and for testers 10): **7 P1, 22 P2, 57 P3**. 81 are reproduced on every run by a test that checks the correct behaviour; 5 are intermittent. The seven P1s:
+- **Final full run (Run 15, 2026-12-14, app commit `032953b`): 874 tests on desktop Chrome, phone, tablet, iPad (WebKit) and an offline profile, in 65 minutes: 766 passed, 103 known defects reproduced, 4 failed, 0 flaky, 1 parked (REG-886).** All 4 failures were traced on a re-check (§3): REG-861, REG-862 and REG-866 hit the intermittent tablet defect DEF-806 (page 2 never drawn), and PST-018 passed every check but Windows would not let it delete its temporary browser profile afterwards (5 of 5 on re-check). No retries are allowed, so nothing passed by being tried again. Run 15 followed the move of the live backup tests to the GitHub repository `ShivangiYadav2005/backup` and the folder `Downloads\automation-backup`, with every backup a live test makes described "Automation backup: …". Run 14 (same day, same commit) had 3 failures, all app defects; Run 13 (2026-11-09, commit `c54e7e2`, 857 tests) had none.
+- **App commit `032953b` ("Fixes: media bars, share dialog message, PDF text selection, cloud backup list") was checked change by change.** It fixed DEF-514 (REG-942 is a normal test again) and half-fixed two others, which still reproduce with corrected write-ups: DEF-207 (PDF text is now selectable in principle, but the drawn page lies on top of the text, so the mouse still selects nothing) and DEF-918 (offline, the cloud list no longer says "No backups found" but still blames "the upload"). REG-941 was updated to the new transfer-bar behaviour, and four cases were added for the new messages: REG-960, REG-961 (cloud list could not be read; Try again; reload after sign-in) and REG-962, REG-963 (share dialog: "Already added", "That's you").
+- **Live suite against the real servers: 32 cases, not run in Runs 14 and 15.** Since about December 2026 the MuulOrigin sign-in page asks for a typed image code ("Security Check") on every sign-in, so the suite can no longer sign in by script (OBS-034); a way past the check for QA accounts is needed. The live fixtures now take a separate password per student account (`CC_LIVE_STUDENT_PASSWORDS`) for the new teacher and four student accounts. The latest live results are from 2026-11-09 (Run 13): Real sign-in, Muul Cloud backup, restore and sync, the real MoBrowser host with a real GitHub backup into `codernik-dev/cc-test-` and a folder backup, and copies and live shares between the QA teacher and two real student accounts, compared field by field. Latest results: 27 passed, 5 known defects reproduced. Run 13 live had 6 failures, each traced (§3): 2 were the new app defect DEF-515, 3 were tests waiting less than the server now takes (new server defect DEF-516), and 1 was PIN input lost in MoBrowser. All passed after the fixes.
+- **Performance (Run 15): every timing within budget, 7 / 8 passed** (alone, one worker). PRF-006 failed 5 times in 6 because, on the busy machine, the 500-note canvas was still gliding to a stop after a pan when the test's 10 s wait ran out (§3); the same build passed it in Run 14 (8 / 8), so it needs a re-run on a quiet machine. **Cross-browser smoke (Run 15): 16 / 16** on Firefox and WebKit.
+- **85 open application defects written up** in plain language with steps (08, and for testers 10): **7 P1, 22 P2, 56 P3**. 80 are reproduced by a test that checks the correct behaviour; 5 are intermittent. One more, DEF-514, was fixed in `032953b` and is listed under "Fixed defects" in 08. The seven P1s:
   - **DEF-001** Find does not take you to a match on a page not viewed yet;
   - **DEF-007** the app cannot open without internet (the offline helper never installs);
   - **DEF-207** text on a PDF page cannot be selected or copied;
@@ -22,26 +23,26 @@ Every number below comes from a recorded run (`results.json` under `reports/<run
   - **DEF-804** pinch zoom on a PDF does nothing on phones, tablets and iPad;
   - **DEF-916** offline, opening a screen not used yet reloads the app into a blank page.
 - **New on 2026-11-09:** DEF-514 (P3, the teacher's recordings never show "Uploading"), DEF-515 (P2, a class shared live straight after it is made can leave students out) and DEF-516 (P2, server side: the teacher's list of live shares takes over 40 seconds, and longer with every live share made).
-- **Written on 2026-11-10, not yet run:** a text-by-text check of every reachable screen against the tests added REG-947 to REG-959: every accent and Style in Appearance, every Tool Guide card word for word, the Settings explanations, Cloud sync with no projects and a project that never reached the cloud, deleting a live-shared project (alone, in bulk, and with the server unreachable), a teacher's read-only note and its "Duplicate to edit", uploads from Home that are all refused, the Storage filters, the delete wording for video notes, and the plan's storage allowance on upload. They are typechecked and in the inventory; their first run is the next full run.
+- **Written on 2026-11-10, first run in Run 14, all passed:** a text-by-text check of every reachable screen against the tests added REG-947 to REG-959: every accent and Style in Appearance, every Tool Guide card word for word, the Settings explanations, Cloud sync with no projects and a project that never reached the cloud, deleting a live-shared project (alone, in bulk, and with the server unreachable), a teacher's read-only note and its "Duplicate to edit", uploads from Home that are all refused, the Storage filters, the delete wording for video notes, and the plan's storage allowance on upload. All 13 passed in Run 14.
 - **Traceability:** every automated case is carried by a test with its ID, checked by `npm run inventory -- --check` (0 drift).
 
 ## 2. Inventory and coverage
 
 | Measure | Value | Definition |
 |---|---|---|
-| Test cases | **916** (Smoke 8, Sanity 11, Regression 897) | `data/test-inventory.csv` |
+| Test cases | **920** (Smoke 8, Sanity 11, Regression 901) | `data/test-inventory.csv` |
 | Modules | 35 | Product areas; each has its own spec file(s) under `tests/` |
-| Automated | **909** (800 plain + 109 known-defect) | A test carries the ID and asserts the expected result |
+| Automated | **913** (805 plain + 108 known-defect) | A test carries the ID and asserts the expected result |
 | Manual | 6 | SAN-004/005/006/008/009 (real iPad, Pencil, Android build, OS prompts, install) and A11Y-007 (screen reader) |
 | Blocked | 1 | REG-886 (Safari gesture event; needs macOS or a real iPad) |
-| **Scenario automation coverage** | **99.2 %** (909 / 916) | Automated ÷ all cases |
+| **Scenario automation coverage** | **99.2 %** (913 / 920) | Automated ÷ all cases |
 | P1 cases automated | **201 / 203** | The two not automated are SAN-004 and SAN-005 (real iPad and Pencil) |
 
 | Sub-suite | Cases | Automated | Script folder |
 |---|---:|---:|---|
 | Smoke | 8 | 8 | `tests/smoke` |
 | Sanity | 11 | 6 | `tests/sanity` (plus 78 regression cases tagged `@sanity`: the Sanity run executes 84) |
-| Functional (module-wise) | 676 | 676 | `tests/regression` |
+| Functional (module-wise) | 680 | 680 | `tests/regression` |
 | Responsive (phone / tablet / iPad) | 87 | 86 | `tests/responsive` |
 | Live (real servers, real MoBrowser, real student accounts) | 32 | 32 | `tests/live` (opt-in, QA accounts) |
 | API contracts | 5 | 5 | `tests/api` |
@@ -62,7 +63,56 @@ Coverage by module, type and priority: 05-COVERAGE-MATRIX.md and the workbook's 
 
 ## 3. Execution evidence
 
-### Latest round (2026-11-02 to 11-09)
+### Run 15 (2026-12-14): app commit `032953b`, new backup targets
+
+No app commit is newer than `032953b`, so the test cases changed only for the new backup targets: REG-905 and REG-906 (and the cloud cases REG-901 and REG-940) now back up into `ShivangiYadav2005/backup` and `Downloads\automation-backup`, and every backup they make is described "Automation backup: <what> <run tag>" (the tag lets each test find, and clean up, its own backup).
+
+| Run | Scope | Passed | Known defect reproduced | Failed | Wall clock |
+|---|---|---:|---:|---:|---|
+| **Run 15** | **full regression**: chromium, phone, tablet, ipad, offline; 2 workers | **766** | **103** | **4** | 65 min 30 s |
+| Run 15 re-check | PST-018, REG-861, REG-862, REG-866, five times each, one at a time | 15 | 0 | 5 | 7 min 19 s |
+| Performance (Run 15) | 8 budgets, alone, 1 worker | **7** | — | 1 | 2 min 51 s |
+| Performance re-check | PRF-006, five times, alone | 1 | — | 4 | 7 min 45 s |
+| Cross-browser (Run 15) | smoke on Firefox + WebKit | **16** | 0 | 0 | 1 min 16 s |
+| Live | not run: the sign-in page still asks for a typed image code (OBS-034) | — | — | — | — |
+
+| Test | Cause | Whose problem | After re-check |
+|---|---|---|---|
+| PST-018 (Desktop Chrome) | Every check passed (the trace shows the library identical after the browser restart, the browser closed, no page error), but deleting the test's temporary browser profile folder afterwards failed with EPERM after 20 retries: Windows still held a file in it | Test machine | passed 5 of 5 |
+| REG-861 (tablet) | Page 2 of the freshly opened PDF was never drawn | Intermittent app defect DEF-806 | passed 3 of 5; twice DEF-806 |
+| REG-862 (tablet) | Page 2 of the freshly opened PDF was never drawn | Intermittent app defect DEF-806 | passed 4 of 5; once DEF-806 |
+| REG-866 (tablet) | The first swipe left the counter on 1/4, as in Run 14 | Intermittent app defect DEF-806 | passed 3 of 5; twice DEF-806 |
+| PRF-006 (performance) | After a pan on the 500-note canvas the view was still gliding when the 10 s wait for it to stop ran out; no timing missed its budget. A diagnostic run that logged the canvas position showed it slowing smoothly to a stop (80, 45, 32 … 0.3 px between checks), but each check took about 0.7 s instead of 0.15-0.3 s: the page drew very few frames | Machine load (the same build passed in Run 14; every Run 15 timing was 2-3 times slower than Run 13) | passed 1 of 5; re-run on a quiet machine |
+
+### Run 14 (2026-12-14): app commit `032953b`
+
+| Run | Scope | Passed | Known defect reproduced | Failed | Wall clock |
+|---|---|---:|---:|---:|---|
+| Changed areas | the specs touching the five changes in `032953b`, before the tests were updated (chromium, offline) | 82 of 84 (known defects included) | — | 2 | 9 min |
+| New and changed tests | REG-941, REG-942, REG-960 to REG-963, three times each | 18 | 0 | 0 | 1 min 54 s |
+| **Run 14** | **full regression**: chromium, phone, tablet, ipad, offline; 2 workers | **768** | **102** | **3** | 61 min 27 s |
+| Run 14 re-check | REG-891, REG-863, REG-866, five times each, one at a time | 9 | 4 | 2 | 4 min 30 s |
+| Performance (Run 14) | 8 budgets, alone, 1 worker | **8** | — | 0 | 2 min 31 s |
+| Cross-browser (Run 14) | smoke on Firefox + WebKit | **16** | 0 | 0 | 1 min 20 s |
+| Live | not run: the sign-in page asks for a typed image code (OBS-034) | — | — | — | — |
+
+What `032953b` changed, and what the tests showed:
+
+| Change in the app | Effect on the suite |
+|---|---|
+| Recordings: the teacher's cards read the sent-recordings ledger by share | **DEF-514 fixed**: REG-942 passed (it was marked as expected to fail); the marker is removed |
+| Recordings: a transfer bar only on a card whose bytes have not arrived | REG-941 expected a bar on both cards (the old behaviour); it now expects none on the recording already received |
+| Share dialog: "Already added: …" and "That's you. You can't share with yourself." instead of "No one found" | New REG-962, REG-963 |
+| Restore from Cloud: a list that could not be read says so, with Try again; the list reloads when sign-in settles and keeps the backup picked | New REG-960, REG-961. DEF-918 (offline) is half-fixed: no "No backups found", but the reason still says "The upload could not reach the server" (OFF-011 still reproduces) |
+| PDF text layer: `user-select: text` | DEF-207 is half-fixed: selecting the text from code works now, but the drawn page canvas lies on top of the text layer (the element under the mouse is the canvas), so a drag still selects nothing (REG-290 still reproduces) |
+
+| Test | Cause | Whose problem | After re-check |
+|---|---|---|---|
+| REG-891 (Desktop Chrome) | Marked as expected to fail for DEF-509 but passed: this time the app saved the image's canvas card before the test left the project. The card is saved about 0.4 s after the image file, and the test leaves as soon as the file is saved. | App race, DEF-509 not fixed | defect reproduced 4 of 5, passed once more |
+| REG-863 (tablet) | Page 2 of the freshly opened PDF was never drawn | Intermittent app defect DEF-806 | passed 5 of 5 |
+| REG-866 (tablet) | The first swipe left the counter on 1/4; on re-check it failed once with page 2 never drawn | Intermittent app defect DEF-806 | passed 4 of 5 |
+
+### Round of 2026-11-02 to 11-09
 
 | Run | Scope | Passed | Known defect reproduced | Failed | Wall clock |
 |---|---|---:|---:|---:|---|
@@ -155,7 +205,7 @@ In Run 9 every one of those fixes held. REG-395 again reproduced DEF-312, and RE
 | Cases | What they prove | Latest (2026-11-09) |
 |---|---|---|
 | REG-900 to REG-902, REG-907, REG-940 | Real MuulOrigin sign-in; a project backed up to the real Muul Cloud restores identical after deletion; sign-out ends the session and keeps local projects; cloud sync between two browsers | 4 passed; REG-940 reproduces DEF-511 |
-| REG-903 to REG-906 | In the real MoBrowser: the host bridge, the GitHub and folder pickers, a real GitHub backup into `codernik-dev/cc-test-` and a real folder backup, each restored identical | 4 passed (8 of 8 on re-check) |
+| REG-903 to REG-906 | In the real MoBrowser: the host bridge, the GitHub and folder pickers, a real GitHub backup and a real folder backup, each restored identical (Run 13 used `codernik-dev/cc-test-`; from Run 15 the tests use `ShivangiYadav2005/backup` and `Downloads\automation-backup`) | 4 passed (8 of 8 on re-check) |
 | REG-910 to REG-921 | Copies from the Pro teacher to real Free students: one or two students, a class, every kind of content, only the ticked documents, OCR words searchable on the student's device, deleted copies stay deleted, a Free student is offered no Share | 10 passed; REG-914 and REG-916 reproduce DEF-507 and DEF-508 |
 | REG-930 to REG-939, REG-946 | Live shares: going live, notes and highlights reaching the student, every kind of content, new documents, stopping, the student leaving and coming back, a class of two, a late joiner, Push now | 9 passed; REG-939 reproduces DEF-510, REG-946 reproduces DEF-516 |
 
@@ -163,7 +213,8 @@ How it is kept safe:
 - The live tests run this build at the app's real address inside the test browser.
 - They sign in out of process, so no password reaches a trace or a report.
 - They tag everything they create and delete it afterwards, whatever the outcome; the server keeps stopped live shares, which it offers no way to delete (DEF-516).
-- MoBrowser runs on a separate test profile, never the user's own, and pushes only to `codernik-dev/cc-test-`.
+- MoBrowser runs on a separate test profile, never the user's own, pushes only to `ShivangiYadav2005/backup` and writes only into `Downloads\automation-backup` (whose files it removes afterwards).
+- Every backup a live test makes, in the cloud, on GitHub or in the folder, is described "Automation backup: <what> <run tag>".
 - They run one test at a time (`npm run live`): the tests share the accounts.
 
 ### Performance (Run 13, alone, one worker)
@@ -189,7 +240,7 @@ Measured on 2026-11-09, with no other test run on the machine. Performance 3 (20
 |---|---|
 | `npm run typecheck` | 0 errors |
 | Lint | not set up in this repository: the suite moved out of the app repository, whose eslint run covered it |
-| `npm run inventory -- --check` | 916 cases, 909 automated, 0 drift (reads Playwright's own test list, so data-driven tests count) |
+| `npm run inventory -- --check` | 920 cases, 913 automated, 0 drift (reads Playwright's own test list, so data-driven tests count) |
 | Page-error guard, network guard | unchanged; the MoBrowser driver now fails a test when the build could not be served to MoBrowser, instead of ignoring it |
 | Banned patterns (sleeps, forced clicks, swallowed errors, `.only`) | No forced clicks, swallowed errors or `.only`. No sleep stands in for a wait. Four fixed pauses exist, all in live tests, each a deliberate observation window: REG-939 watches 2 × 45 s for pushes that must not happen, REG-935 gives the student's app 30 s to (wrongly) pull a note, and REG-916 samples the bell every 5 s for 45 s. 7 page-error allow-lists, each naming one exact, explained error |
 | CI workflow YAML | parses; jobs `automation-gate`, `automation-regression` (4 shards), `automation-performance`, `automation-cross-browser`. **Not yet run on GitHub.** The live suite is not in CI (it needs the QA account). |

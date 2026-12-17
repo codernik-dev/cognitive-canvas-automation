@@ -130,6 +130,13 @@ export default defineConfig({
       timeout: 480_000,
       use: { ...desktop, ...fakeMedia, trace: 'off' },
     },
+    // The live-share load benchmark (npm run bench:live): the real server, like `live`, but never part of it;
+    // one test per class size in CC_BENCH_STUDENTS, each setting its own long timeout. Traces off, as for live.
+    {
+      name: 'bench',
+      testMatch: /tests[\\/]live[\\/].*\.bench\.spec\.ts$/,
+      use: { ...desktop, ...fakeMedia, trace: 'off' },
+    },
     // Cross-browser: the smoke suite only, on the scheduled run (07-EXECUTION-GUIDE.md).
     {
       name: 'firefox',

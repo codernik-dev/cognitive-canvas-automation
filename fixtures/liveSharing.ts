@@ -77,9 +77,9 @@ export const test = base.extend<LiveSharingFixtures>({
     const errors: string[] = []
     await provide(async (n) => {
       if (opened.length) throw new Error('students() opens every student device at once: call it once per test')
-      test.skip(ENV.liveStudents.length < n || !ENV.liveStudentPassword, `Needs ${n} student account(s): set CC_LIVE_STUDENTS and CC_LIVE_STUDENT_PASSWORD`)
-      for (const email of ENV.liveStudents.slice(0, n)) {
-        const session = await newLiveSession({ email, password: ENV.liveStudentPassword! })
+      test.skip(ENV.liveStudents.length < n, `Needs ${n} student account(s): set CC_LIVE_STUDENTS and CC_LIVE_STUDENT_PASSWORDS (or CC_LIVE_STUDENT_PASSWORD)`)
+      for (const { email, password } of ENV.liveStudents.slice(0, n)) {
+        const session = await newLiveSession({ email, password })
         const context = await browser.newContext({
           baseURL: LIVE_ORIGIN,
           storageState: session.file,

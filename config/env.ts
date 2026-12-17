@@ -44,14 +44,35 @@ export const ENV = {
   livePassword: process.env.CC_LIVE_PASSWORD || undefined,
   /**
    * Live sharing (tests/live/*sharing*.live.spec.ts): the accounts that RECEIVE,
-   * comma-separated emails of real MuulOrigin users on the Free plan, with one
-   * password for all of them. The QA account above is the teacher, so it must
-   * be on a paid plan. Environment only, like the QA account. Unset: the
-   * sharing tests that need a student are skipped.
+   * comma-separated emails of real MuulOrigin users on the Free plan. Their
+   * passwords: CC_LIVE_STUDENT_PASSWORDS, comma-separated in the same order, or
+   * CC_LIVE_STUDENT_PASSWORD, one for all of them (used for any student the list
+   * leaves out). The QA account above is the teacher, so it must be on a paid
+   * plan. Environment only, like the QA account. Unset: the sharing tests that
+   * need a student are skipped.
    */
-  liveStudents: (process.env.CC_LIVE_STUDENTS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
-  liveStudentPassword: process.env.CC_LIVE_STUDENT_PASSWORD || undefined,
+  liveStudents: liveStudentAccounts(),
+  /**
+   * The live-share load benchmark (npm run bench:live): the class sizes to measure, comma-separated, each one
+   * test, smallest first. Default 10. The first two students of CC_LIVE_STUDENTS are real app windows, the rest
+   * simulated (helpers/live/virtualStudent.ts), so CC_LIVE_STUDENTS needs at least the largest size.
+   */
+  /**
+   * The class-share live tests (tests/live/class-share.live.spec.ts, REG-964/965): how many students the class
+   * has, taken from the start of CC_LIVE_STUDENTS. Default 10; the tests are skipped when fewer are set.
+   */
+  classSize: Math.max(2, Number.parseInt(process.env.CC_CLASS_SIZE ?? '10', 10) || 10),
+  benchStudents: (process.env.CC_BENCH_STUDENTS ?? '10').split(',').map((s) => Number(s.trim())).filter((n) => Number.isInteger(n) && n > 0),
 } as const
+
+/** CC_LIVE_STUDENTS with each one's password; a student with no password is left out. */
+function liveStudentAccounts(): { email: string; password: string }[] {
+  const list = (v: string | undefined) => (v ?? '').split(',').map((s) => s.trim())
+  const passwords = list(process.env.CC_LIVE_STUDENT_PASSWORDS)
+  return list(process.env.CC_LIVE_STUDENTS)
+    .map((email, i) => ({ email, password: passwords[i] || process.env.CC_LIVE_STUDENT_PASSWORD || '' }))
+    .filter((a) => a.email && a.password)
+}
 
 /** This repository's root. */
 export const AUTOMATION_DIR = path.resolve(import.meta.dirname, '..')

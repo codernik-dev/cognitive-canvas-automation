@@ -14,7 +14,7 @@
  *
  * Paths are those of services/sharing/sharingService.ts.
  */
-import type { BrowserContext, Page } from '@playwright/test'
+import type { APIResponse, BrowserContext, Page } from '@playwright/test'
 import { LIVE_API, LIVE_ORIGIN } from '../../fixtures/live.js'
 
 export interface Identity { userId: string; email: string; name: string }
@@ -28,6 +28,8 @@ export interface SharingOverview {
   threads: { id: string; otherUserId: string; shares?: SentBundle[] }[]
   inbox: InboxNote[]
   unseenCount: number
+  /** The live shares this account receives (sharingTypes.ts LiveSubscription, the fields the tests read). */
+  liveSubscriptions?: { shareId: string; ownerId: string; title: string; currentVersion: number; stopped?: boolean }[]
 }
 /** A live share the teacher owns. Stopped ones stay listed (stopped: true): the server keeps them as history and has no call to delete them. */
 export interface LiveShareRow { id?: string; shareId?: string; title: string; projectId: string; recipientIds?: string[]; stopped?: boolean; currentVersion?: number }
@@ -81,6 +83,18 @@ export class LiveApi {
     }
   }
 
+  /**
+   * One request, nothing retried but an expired token (a 401 refreshes once): for the load benchmark, which
+   * measures every answer as the server gave it, slow or refused. Returns the response and how long it took.
+   */
+  async timed(method: 'GET' | 'POST', path: string, data?: unknown): Promise<{ res: APIResponse; ms: number }> {
+    for (let refreshed = false; ; refreshed = true) {
+      const started = Date.now()
+      const res = await this.context.request.fetch(`${LIVE_API}${path}`, { method, data, timeout: 120_000, headers: { Origin: LIVE_ORIGIN, Authorization: `Bearer ${await this.auth(refreshed)}` } })
+      if (res.status() !== 401 || refreshed) return { res, ms: Date.now() - started }
+    }
+  }
+
   private async get<T>(path: string): Promise<T> {
     const { status, body } = await this.call<T>('GET', path)
     if (status !== 200 || !body) throw new Error(`GET ${path} answered ${status}`)
@@ -122,6 +136,17 @@ export class LiveApi {
     }
     return done.join('\n') || 'nothing to remove'
   }
+}
+
+/** A POST with the token the app on `page` already holds (never refreshes); returns the status and JSON body. */
+export async function pagePost<T>(page: Page, path: string, body: unknown): Promise<{ status: number; body: T | null }> {
+  return page.evaluate(async ({ api, path, body }) => {
+    const token = localStorage.getItem('mo_token')
+    if (!token) throw new Error('no MuulOrigin session on this page')
+    const res = await fetch(`${api}${path}`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    const text = await res.text()
+    return { status: res.status, body: text ? JSON.parse(text) : null }
+  }, { api: LIVE_API, path, body }) as Promise<{ status: number; body: T | null }>
 }
 
 /** A GET with the token the app on `page` already holds (never refreshes). */

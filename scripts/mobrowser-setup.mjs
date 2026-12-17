@@ -7,7 +7,7 @@
  *
  * Opens MoBrowser on the test profile (never your own profile) so you can add,
  * in MoBrowser's credential manager:
- *   - the GitHub repository the tests may push to (default codernik-dev/cc-test-), and
+ *   - the GitHub repository the tests may push to (default ShivangiYadav2005/backup), and
  *   - the QA backup folder (created here, empty).
  * Close MoBrowser when done; the tests reuse what you added.
  *
@@ -20,8 +20,8 @@ import path from 'node:path'
 
 const EXE = process.env.CC_MOBROWSER_EXE ?? 'C:\\Program Files\\mobrowser\\mobrowser.exe'
 const PROFILE = process.env.CC_MOBROWSER_PROFILE ?? path.join(process.env.LOCALAPPDATA ?? os.homedir(), 'cognitive-canvas-qa', 'mobrowser-profile')
-const FOLDER = process.env.CC_MOBROWSER_TEST_FOLDER ?? path.join(os.homedir(), 'Documents', 'CognitiveCanvas-QA-Backups')
-const REPO = process.env.CC_MOBROWSER_TEST_REPO ?? 'codernik-dev/cc-test-'
+const FOLDER = process.env.CC_MOBROWSER_TEST_FOLDER ?? path.join(os.homedir(), 'Downloads', 'automation-backup')
+const REPO = process.env.CC_MOBROWSER_TEST_REPO ?? 'ShivangiYadav2005/backup'
 
 if (!existsSync(EXE)) {
   console.error(`MoBrowser not found at ${EXE}. Install it, or set CC_MOBROWSER_EXE.`)

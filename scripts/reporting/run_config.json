@@ -1,29 +1,57 @@
 {
  "_how": "Edit after each run: name/date/commit, the results.json files of the full run (first) and of performance, cross-browser and live, the performance results file used for the speed table, one entry in failures for each unexpected failure of the full run (test, device, cause, verdict, after_recheck; the report build stops until every failure is traced), any targeted re-runs (their results replace \"Latest\"), and append a row to history: [run, date, scope, passed, expected_fail, failed, flaky, duration, what happened]. Paths are relative to the repository root.",
- "name": "Run 13",
- "date": "2026-11-09",
- "commit": "c54e7e2",
- "branch": "AbhishekBugs",
- "label": "Run 13 is the full regression on the final suite (2026-11-09, 2 workers, 37 minutes): chromium, phone, tablet, ipad and offline, 857 tests, no unexpected failure and nothing flaky. It followed a review of the whole app for screens no test reached, which added REG-941 to REG-945 (recordings on their way in a live share, the crash screen, a class shared live straight after it is made) and found app defects DEF-514 and DEF-515. The first full run that day (856 tests, before REG-945) also had no unexpected failure. Performance and cross-browser come from the same day (8 / 8, 16 / 16). The real-server results come from Run 13 live (31 tests, one at a time), whose 6 failures were each traced (see Run History): 3 tests gave up after 30 s on the server's list of live shares, which took 42 s (new server defect DEF-516, now tested by REG-946); 2 shared to a class seconds after making it and hit DEF-515; 1 lost its PIN input in MoBrowser. After the fixes they passed on re-check, and REG-946 reproduced DEF-516.",
+ "name": "Run 15",
+ "date": "2026-12-14",
+ "commit": "032953b",
+ "branch": "AbhishekNewFeatures",
+ "label": "Run 15 is the full regression on app commit 032953b (2026-12-14, 2 workers, 65 minutes), run after the live backup tests were pointed at the GitHub repository ShivangiYadav2005/backup and the folder Downloads\\automation-backup, with every backup a live test makes described \"Automation backup: ...\" with its run tag. Chromium, phone, tablet, ipad and offline, 874 tests: 766 passed, 103 known defects reproduced, 4 failed, 1 parked. The 4 failures were traced on a re-check (5 times each, one at a time): REG-861, REG-862 and REG-866 hit the intermittent tablet defect DEF-806 (page 2 never drawn), and PST-018 passed every check but Windows would not let it delete its temporary browser profile at the end (passed 5 of 5 on re-check). Cross-browser 16 / 16. Performance 7 / 8: every timing was within budget, but PRF-006 failed 5 times in 6 because the 500-note canvas was still gliding to a stop after a pan when the test's 10 s wait ran out. The machine was busy (50-80 % CPU with no test running, memory compression on 7 GB) and every timing was 2-3 times slower than in Run 13; the same build passed PRF-006 in Run 14, so this is machine load, to be re-run on a quiet machine. No live test ran: the MuulOrigin sign-in page still asks for a typed image code (OBS-034); the latest live results are Run 13's.",
  "files": [
-  "reports/run-13-final/results.json",
-  "reports/run-13-performance/results.json",
-  "reports/run-13-crossbrowser/results.json",
-  "reports/run-13-live/results.json"
+  "reports/run-15-final/results.json",
+  "reports/run-15-performance/results.json",
+  "reports/run-15-crossbrowser/results.json"
  ],
- "performance": "reports/run-13-performance/results.json",
- "failures": [],
+ "performance": "reports/run-15-performance/results.json",
+ "failures": [
+  {
+   "test": "PST-018",
+   "device": "Desktop Chrome",
+   "cause": "Every check of the test passed (its trace shows the library identical after the browser restart, the browser closed and no page error), but deleting the test's own temporary browser profile folder afterwards failed with EPERM after 20 retries: Windows still held a file in it. A test-machine hiccup, not the app.",
+   "verdict": "Test machine (Windows file lock at clean-up)",
+   "after_recheck": "Passed 5 of 5"
+  },
+  {
+   "test": "REG-861",
+   "device": "Tablet",
+   "cause": "Page 2 of the freshly opened PDF was never drawn (\"page 2 canvas never rendered\"): the intermittent tablet defect DEF-806.",
+   "verdict": "App defect DEF-806 (intermittent)",
+   "after_recheck": "Passed 3 of 5; twice DEF-806"
+  },
+  {
+   "test": "REG-862",
+   "device": "Tablet",
+   "cause": "Page 2 of the freshly opened PDF was never drawn (\"page 2 canvas never rendered\"): the intermittent tablet defect DEF-806.",
+   "verdict": "App defect DEF-806 (intermittent)",
+   "after_recheck": "Passed 4 of 5; once DEF-806"
+  },
+  {
+   "test": "REG-866",
+   "device": "Tablet",
+   "cause": "The first sideways swipe in single-page view left the counter on 1/4, as in Run 14. On re-check it failed twice more: once with page 2 never drawn, once with the counter on 1/4 again: the intermittent tablet defect DEF-806.",
+   "verdict": "App defect DEF-806 (intermittent)",
+   "after_recheck": "Passed 3 of 5; twice DEF-806"
+  }
+ ],
  "reruns": [
   {
-   "name": "Run 13 live re-check (one at a time, after the fixes, 2026-11-09)",
+   "name": "Run 15 re-check (the 4 failures, 5 times each, one at a time, 2026-12-14)",
    "files": [
-    "reports/run-13-live-recheck/results.json"
+    "reports/run-15-recheck/results.json"
    ]
   },
   {
-   "name": "Run 13 MoBrowser re-check (twice, 2026-11-09)",
+   "name": "Run 15 performance re-check (PRF-006, 5 times, alone, 2026-12-14)",
    "files": [
-    "reports/run-13-mobrowser-recheck/results.json"
+    "reports/run-15-perf-recheck/results.json"
    ]
   }
  ],
@@ -467,6 +495,116 @@
    0,
    "37 min 23 s",
    "No unexpected failure and nothing flaky. REG-945 reproduced DEF-515 at its three checks (the class shows 1 person, \"Share live with 1\", the live share leaves the second student out). REG-886 skipped."
+  ],
+  [
+   "Run 14 new and changed tests",
+   "2026-12-14",
+   "REG-941, REG-942 and REG-960 to REG-963 after the update for app commit 032953b, three times each (chromium)",
+   18,
+   0,
+   0,
+   0,
+   "1 min 54 s",
+   "All passed 3 of 3. Before the update, the specs touching the five changes ran 84 tests on the new build: REG-942 passed although marked for DEF-514 (fixed), and REG-941 still expected a transfer bar on a recording already received (the new build shows it only on the one arriving)."
+  ],
+  [
+   "Performance (Run 14)",
+   "2026-12-14",
+   "8 budgets, alone, 1 worker",
+   8,
+   0,
+   0,
+   0,
+   "2 min 31 s",
+   ""
+  ],
+  [
+   "Cross-browser (Run 14)",
+   "2026-12-14",
+   "Smoke on Firefox and WebKit",
+   16,
+   0,
+   0,
+   0,
+   "1 min 20 s",
+   ""
+  ],
+  [
+   "Run 14 re-check",
+   "2026-12-14",
+   "REG-891, REG-863 and REG-866, 5 times each, one at a time",
+   9,
+   4,
+   2,
+   0,
+   "4 min 30 s",
+   "REG-891 reproduced DEF-509 4 times and passed once (a race in the app); REG-863 passed 5 of 5; REG-866 passed 4 of 5 and failed once on DEF-806 (page 2 never drawn)."
+  ],
+  [
+   "Run 14",
+   "2026-12-14",
+   "FULL regression on app commit 032953b (REG-947 to REG-963 run for the first time): chromium, phone, tablet, ipad, offline; 2 workers",
+   768,
+   102,
+   3,
+   0,
+   "61 min 27 s",
+   "3 failures, each traced: REG-863 and REG-866 (tablet) hit the intermittent DEF-806; REG-891 passed once although DEF-509 still reproduces 4 times in 5. REG-886 skipped. No live test: the sign-in CAPTCHA (OBS-034)."
+  ],
+  [
+   "Run 15",
+   "2026-12-14",
+   "FULL regression on app commit 032953b, after the live backup tests moved to ShivangiYadav2005/backup and Downloads\\automation-backup: chromium, phone, tablet, ipad, offline; 2 workers",
+   766,
+   103,
+   4,
+   0,
+   "65 min 30 s",
+   "4 failures, each traced: REG-861, REG-862 and REG-866 (tablet) hit the intermittent DEF-806; PST-018 passed every check but Windows would not let it delete its temporary profile folder (5 of 5 on re-check). REG-886 skipped. No live test: the sign-in CAPTCHA (OBS-034)."
+  ],
+  [
+   "Performance (Run 15)",
+   "2026-12-14",
+   "8 budgets, alone, 1 worker",
+   7,
+   0,
+   1,
+   0,
+   "2 min 51 s",
+   "Every timing within budget, but 2-3 times slower than Run 13 on a busy machine (50-80 % CPU with no test running). PRF-006 failed: after a pan the 500-note canvas was still gliding to a stop when the 10 s wait ran out."
+  ],
+  [
+   "Cross-browser (Run 15)",
+   "2026-12-14",
+   "Smoke on Firefox and WebKit",
+   16,
+   0,
+   0,
+   0,
+   "1 min 16 s",
+   ""
+  ],
+  [
+   "Run 15 re-check",
+   "2026-12-14",
+   "PST-018, REG-861, REG-862 and REG-866, 5 times each, one at a time",
+   15,
+   0,
+   5,
+   0,
+   "7 min 19 s",
+   "PST-018 passed 5 of 5. REG-861 passed 3 of 5, REG-862 4 of 5, REG-866 3 of 5; every failure was DEF-806 (page 2 never drawn, or the page counter left on 1/4)."
+  ],
+  [
+   "Performance re-check (Run 15)",
+   "2026-12-14",
+   "PRF-006, 5 times, alone, 1 worker",
+   1,
+   0,
+   4,
+   0,
+   "7 min 45 s",
+   "Passed once (slowest input 446 ms, worst frame 300 ms; budget 1000 ms). The 4 failures were the same: the view still gliding after a pan. A diagnostic run that logged the canvas position showed it slowing smoothly to a stop (80, 45, 32 ... 0.3 px between checks) while each check took about 0.7 s instead of 0.15-0.3 s: the page drew very few frames on the busy machine. The same build passed in Run 14."
   ]
  ]
 }

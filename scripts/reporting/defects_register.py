@@ -1,6 +1,7 @@
 """Defects found by the automation, in plain language (no code references).
 One source for docs/08 and the workbook's Expected Fails sheet.
-Fields: id, pri (suggested), module, title, tests, steps, expected, actual, note (optional), kind ('expected-fail' | 'intermittent').
+Fields: id, pri (suggested), module, title, tests, steps, expected, actual, note (optional), kind ('expected-fail' | 'intermittent' | 'fixed').
+A 'fixed' defect keeps its write-up, names the app commit that fixed it (fixed_in), and is no longer counted as open; its tests are normal tests again.
 DEF-001..007 are parsed from the existing docs/08 by the doc generator and are not repeated here."""
 
 NEW = [
@@ -15,8 +16,9 @@ NEW = [
          tests='REG-290',
          steps=['Open a PDF with no tool selected.', 'Drag across a sentence on the page.'],
          expected='The text is selected; it can be copied, or dragged onto the canvas to make a note.',
-         actual='Nothing is selected: the app turns text selection off, and the page\'s invisible text layer is too narrow to catch the mouse, so the page underneath takes every click. '
-                'Copying text and dragging a passage onto the canvas are impossible. (Dropping an excerpt on the canvas does work when one arrives, so only the selection is broken.)'),
+         actual='Nothing is selected: the drawn page lies on top of its invisible text layer, so the page takes every click and the mouse never reaches the words. '
+                'Copying text and dragging a passage onto the canvas are impossible. (Dropping an excerpt on the canvas does work when one arrives, so only the selection is broken.) '
+                'App commit 032953b made the text layer allow selection (selecting it from code now works), which was half of the cause; the layer still lies under the page.'),
     dict(id='DEF-208', pri='P2', module='PDF viewer', title='The page you were reading is forgotten after a reload',
          tests='REG-248',
          steps=['Open a multi-page PDF and go to page 3.', 'Reload the page (or close and reopen the app).'],
@@ -86,7 +88,7 @@ NEW = [
          steps=['Open a PDF in a project and choose Extract image.', 'Drag over part of the page and, as soon as you let go, click Home (within half a second).', 'Open the project again.'],
          expected='The image is on the canvas, linked to its place on the page.',
          actual='The image is not there, and there is no link on the page. If you wait a second before leaving, it is kept.',
-         dev='Only the image file (mediaBlobs) is saved; the canvas item and its area link are never written, so the file stays behind unused. The card saves about 0.4 s after the file. Reproduced 2 of 2 times on the local build.'),
+         dev='Only the image file (mediaBlobs) is saved; the canvas item and its area link are never written, so the file stays behind unused. The card saves about 0.4 s after the file. Reproduced 2 of 2 times on the local build; on 032953b (Run 14) 4 times in 6, the other two times the card was saved before the test left.'),
     dict(id='DEF-312', pri='P3', module='Canvas', title='After a reload, overlapping pen strokes can come back in a different stacking order',
          tests='REG-395',
          steps=['On the canvas, draw several pen strokes in different colours over the same spot, one after another.', 'Reload the page.'],
@@ -186,11 +188,12 @@ NEW = [
          tests='OFF-006',
          steps=['Signed in and with no internet, open Settings > Support > My tickets.'],
          expected='A message in words that the connection is missing.', actual='"Couldn\'t load your tickets" followed by "Failed to fetch".'),
-    dict(id='DEF-918', pri='P3', module='Offline', title='Offline, the cloud restore list says there are no backups',
+    dict(id='DEF-918', pri='P3', module='Offline', title='Offline, the cloud restore list blames an upload instead of saying the cloud cannot be reached',
          tests='OFF-011',
          steps=['Signed in on Pro with a cloud backup, and with no internet, open Backup & Restore > Restore > Cloud.'],
          expected='A message that the cloud cannot be reached.',
-         actual='"No backups found in Muul Cloud." and "The upload could not reach the server", although a backup exists and nothing is being uploaded.'),
+         actual='"The backup list could not be read — see below." and, below it, "The upload could not reach the server. Check your connection and try again.", although nothing is being uploaded. '
+                '(Until app commit 032953b it also said "No backups found in Muul Cloud."; that part is fixed.)'),
     dict(id='DEF-907', pri='P3', module='Accessibility', title='Tool buttons do not tell a screen reader which tool is on',
          tests='A11Y-043',
          steps=['With a screen reader, turn on a document or canvas tool and move back to its button.'],
@@ -226,12 +229,12 @@ NEW = [
          expected='The order changes and is saved.',
          actual='The touch is cancelled as soon as the finger moves. The lifted copy stays on screen and nothing is saved.'),
     dict(id='DEF-806', pri='P2', module='Touch devices', kind='intermittent', title='On a tablet, a freshly opened PDF sometimes leaves a page blank',
-         tests='REG-862 failed on it in Run 8 and in 2 of 3 re-runs (page 2 never drawn); REG-866 failed on it in Run 10 and in 1 of 3 re-runs (page 2 never drawn while opening the PDF); a 6-open check saw page 1 blank once',
+         tests='REG-862 failed on it in Run 8 and in 2 of 3 re-runs (page 2 never drawn); REG-866 failed on it in Run 10 and in 1 of 3 re-runs (page 2 never drawn while opening the PDF); a 6-open check saw page 1 blank once; Run 14: REG-863 and REG-866 failed on it, and REG-866 once more in 5 re-runs',
          steps=['On a 1024×1366 touch tablet, upload a 4-page PDF into a project.', 'Look at the first two pages, which both fit on screen.'],
          expected='Both pages are drawn.',
          actual='Now and then one of them stays blank although it is on screen (measured: its frame at 954 px of a 1366 px screen, nothing drawn for 10–30 seconds). Seen on '
                 'page 1 (about 1 open in 6–8, while page 2 is drawn; once the page counter read 2/4 instead of 1/4) and on page 2 (more often when the computer is busy). Never '
-                'seen on desktop. Timing-dependent, so no test is marked as expected to fail for it; the tablet tests REG-862 and REG-866 will keep failing now and then until it is fixed.'),
+                'seen on desktop. Timing-dependent, so no test is marked as expected to fail for it; the tablet tests REG-862, REG-863 and REG-866 will keep failing now and then until it is fixed.'),
     dict(id='DEF-801', pri='P3', module='Phone', title='Renaming a phone project to a name with symbols silently keeps the old name',
          tests='REG-804',
          steps=['On a phone, open a project row\'s ⋯ menu > Rename.', 'Type "Bad/Name" and press Enter.'],
@@ -334,7 +337,7 @@ NEW = [
          actual='The bell shows 1 for a few seconds, then goes back to nothing by itself, although the student opened nothing. A student who was not looking at that moment never learns something arrived.',
          dev="The app only downloads the copy (GET /api/sharing/inbox/:id/download) and marks nothing seen; the server reports the note seen (unseenCount 0, seen: true) as soon as it is downloaded. The agreed contract says seen is set when the bell opens (POST /api/sharing/inbox/seen)."),
     dict(id='DEF-514', pri='P3', module='Live share', title="While recordings are sent to a live share, the teacher's cards never show 'Uploading' or 'Waiting to upload'",
-         tests='REG-942',
+         tests='REG-942', kind='fixed', fixed_in='032953b',
          steps=['Teacher (paid plan): share a project live with a student and stay in its workspace.', 'Add two audio (or video) notes quickly, one after the other. Larger files make it easier to watch.', 'Look at the bottom edge of each audio card while they are being sent (Chrome DevTools > Network > filter "push" shows the sends).'],
          expected='The recording being sent shows a progress line marked "Uploading"; the one waiting its turn shows "Waiting to upload"; both lines go away once sent.',
          actual='Neither card shows anything while the recordings go one per push, so the teacher cannot tell what is still on its way. The recordings themselves do arrive.',

@@ -25,12 +25,13 @@ import { test as base, expect } from '@playwright/test'
 import { MoBrowser, MOBROWSER_EXE, find, profileLocked, userProfiles } from '../helpers/mobrowser/bidi.js'
 import { ENV, DIST_DIR } from '../config/env.js'
 import { LIVE_ORIGIN } from './live.js'
+import { CODE_BOX, HIDE_CODE_BOX, NO_KEY, captchaTestKey, signInTurn, tooMany } from '../helpers/live/signinGuard.mjs'
 
 export const MO_PROFILE = process.env.CC_MOBROWSER_PROFILE ?? path.join(process.env.LOCALAPPDATA ?? os.homedir(), 'cognitive-canvas-qa', 'mobrowser-profile')
 /** The only folder the folder-backup tests may write into (the QA owner adds it in the test profile). */
-export const MO_TEST_FOLDER = process.env.CC_MOBROWSER_TEST_FOLDER ?? path.join(os.homedir(), 'Documents', 'CognitiveCanvas-QA-Backups')
+export const MO_TEST_FOLDER = process.env.CC_MOBROWSER_TEST_FOLDER ?? path.join(os.homedir(), 'Downloads', 'automation-backup')
 /** The only repository the GitHub tests may push to, as owner/name. */
-export const MO_TEST_REPO = process.env.CC_MOBROWSER_TEST_REPO ?? 'codernik-dev/cc-test-'
+export const MO_TEST_REPO = process.env.CC_MOBROWSER_TEST_REPO ?? 'ShivangiYadav2005/backup'
 const DIST = DIST_DIR
 const APP_DB = 'cognitive-canvas'
 
@@ -44,28 +45,50 @@ export class MoApp {
   /** `note` records something worth knowing on the test (shown with its result). */
   constructor(readonly mo: MoBrowser, private readonly note: (text: string) => void = () => {}) {}
 
-  /** Real MuulOrigin sign-in in MoBrowser (skipped when this profile already holds a session). */
+  /**
+   * Real MuulOrigin sign-in in MoBrowser (skipped when this profile already holds a session). The Security
+   * Check box gets the testers' key (MO_CAPTCHA_TEST_KEY) on every try, after the box is made unreadable and
+   * kept out of form history; tries wait their turn with every other sign-in on this machine, and a "too
+   * many" waits a minute (helpers/live/signinGuard.mjs).
+   */
   async signIn() {
     // The session is the shared refresh cookie; the sign-in page shows its form before it checks it, so ask the browser.
     if ((await this.mo.cookieNames('muulorigin.com')).includes('mo_refresh_token')) return
-    await this.mo.goto('https://www.muulorigin.com/signin')
-    // Act only on a settled page: redirected away (a session after all), or the form shown for 3 s running.
-    let formFor = 0
-    for (const deadline = Date.now() + 45_000; ; ) {
-      const s = await this.mo.eval<string>(`() => !/signin/.test(location.pathname) ? 'away' : (document.querySelector('form input[type="password"]') ? 'form' : 'wait')`)
-      if (s === 'away') return
-      formFor = s === 'form' ? formFor + 1 : 0
-      if (formFor >= 12) break
-      if (Date.now() > deadline) throw new Error('the MuulOrigin sign-in page did not settle')
-      await new Promise((r) => setTimeout(r, 250))
+    for (let attempt = 1; ; attempt++) {
+      await signInTurn()
+      await this.mo.goto('https://www.muulorigin.com/signin')
+      // Act only on a settled page: redirected away (a session after all), or the form shown for 3 s running.
+      let formFor = 0
+      for (const deadline = Date.now() + 45_000; ; ) {
+        const s = await this.mo.eval<string>(`() => !/signin/.test(location.pathname) ? 'away' : (document.querySelector('form input[type="password"]') ? 'form' : 'wait')`)
+        if (s === 'away') return
+        formFor = s === 'form' ? formFor + 1 : 0
+        if (formFor >= 12) break
+        if (Date.now() > deadline) throw new Error('the MuulOrigin sign-in page did not settle')
+        await new Promise((r) => setTimeout(r, 250))
+      }
+      await this.mo.click(find.placeholder, 'you@example.com', 'the email field')
+      await this.mo.type(ENV.liveEmail!)
+      await this.mo.click(find.selector, 'input[type="password"]', 'the password field')
+      await this.mo.type(ENV.livePassword!)
+      if (await this.mo.eval<number>(HIDE_CODE_BOX)) {
+        const key = captchaTestKey()
+        if (!key) throw new Error(NO_KEY)
+        await this.mo.click(find.selector, CODE_BOX, 'the Security Check box')
+        await this.mo.type(key)
+      }
+      // The form's own submit button (the page header also has a "Sign In" link).
+      await this.mo.click(find.selector, 'form button[type="submit"]', 'the form\'s Sign In button')
+      const outcome = await this.mo.waitFor<string>(
+        `() => localStorage.getItem('mo_token') ? 'in' : /too many|try again in a minute|rate limit/i.test(document.body.innerText) ? 'too many' : null`,
+        undefined, 60_000, 'the MuulOrigin session')
+      // The box is emptied either way, so a later screenshot of this page cannot hold the key.
+      await this.mo.eval(HIDE_CODE_BOX, { clear: true }).catch(() => undefined) // the page may have navigated away: then there is no box
+      if (outcome === 'in') return
+      tooMany()
+      if (attempt === 3) throw new Error('MuulOrigin refused the sign-in 3 times for too many tries (429), a minute apart.')
+      this.note(`MuulOrigin said too many sign-ins (try ${attempt}); waited a minute and tried again`)
     }
-    await this.mo.click(find.placeholder, 'you@example.com', 'the email field')
-    await this.mo.type(ENV.liveEmail!)
-    await this.mo.click(find.selector, 'input[type="password"]', 'the password field')
-    await this.mo.type(ENV.livePassword!)
-    // The form's own submit button (the page header also has a "Sign In" link).
-    await this.mo.click(find.selector, 'form button[type="submit"]', 'the form\'s Sign In button')
-    await this.mo.waitFor(`() => !!localStorage.getItem('mo_token')`, undefined, 60_000, 'the MuulOrigin session')
   }
 
   /** Open the app at its real address with nothing stored for it, cloud auto-sync off. */
@@ -189,9 +212,18 @@ export const test = base.extend<MoFixtures>({
     test.skip(profileLocked(MO_PROFILE), 'The MoBrowser test profile is already in use (another test run, or npm run mobrowser:setup is open).')
     const mo = await MoBrowser.launch({ profileDir: MO_PROFILE, port: 9350 + testInfo.workerIndex, headless: process.env.CC_MOBROWSER_HEADLESS === '1' })
     expect(profileLocked(MO_PROFILE), 'the test MoBrowser runs on the test profile').toBe(true)
+    // Every request goes to the network, never the profile's cache. MuulOrigin serves its runtime config with a
+    // one-year cache lifetime, so a profile that cached it earlier keeps the old one: on 2026-12-17 the test
+    // profile's copy predated the Security Check test key, and the sign-in page refused the key as a wrong code.
+    await mo.send('network.setCacheBehavior', { cacheBehavior: 'bypass' }).catch((e: Error) => {
+      // An older MoBrowser without this command: say so on the test; a stale profile cache then shows as a refused key.
+      testInfo.annotations.push({ type: 'MoBrowser cache', description: `could not turn the cache off (${e.message}); clear the test profile's cache2 folder if the sign-in refuses the test key` })
+    })
     await mo.serve(LIVE_ORIGIN, DIST)
     await provide(mo)
-    // Evidence of the last screen; if MoBrowser already went away, record why instead.
+    // Evidence of the last screen; if MoBrowser already went away, record why instead. A Security Check box on
+    // that screen is emptied and made unreadable first, so the screenshot can never show the test key.
+    await mo.eval(HIDE_CODE_BOX, { clear: true }).catch(() => undefined) // MoBrowser gone or no page: the screenshot below says so
     const shot = await mo.screenshot().then((b) => ({ body: b, contentType: 'image/png' }), (e: Error) => ({ body: Buffer.from(`no screenshot: ${e.message}`), contentType: 'text/plain' }))
     await testInfo.attach('mobrowser-last-screen', shot)
     await mo.close()
